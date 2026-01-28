@@ -1,0 +1,13 @@
+MetaTrader5==5.0.45
+smartmoneyconcepts==0.0.26
+pandas==2.0.2
+mplfinance==0.12.10b0
+python-telegram-bot==20.7
+APScheduler==3.10.4
+python-dotenv==1.0.0
+matplotlib>=3.7.0
+scikit-learn>=1.3.0
+joblib>=1.3.0
+numpy>=1.24.0
+fastapi>=0.115.0
+uvicorn>=0.30.0

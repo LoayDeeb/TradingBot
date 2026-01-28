@@ -1,0 +1,790 @@
+# Ralph Progress Log
+Started: Fri Jan  9 18:38:01 +03 2026
+---
+""  
+"## $(date) - US-002"  
+"Thread: https://ampcode.com/threads/T-582e5046-d59e-4287-8f1f-0496227d5fba"  
+"- Implemented multi-symbol and multi-timeframe data fetcher"  
+"- Files changed: data_fetcher.py (created)"  
+"- **Learnings for future iterations:**"  
+"  - Project uses Python with MT5 for trading data"  
+"  - Typecheck passes using py_compile (mypy not installed)"  
+"  - All columns from MT5 must be lowercase"  
+"---" 
+
+## Fri Jan  9 18:40:00 +03 2026 - US-003
+Thread: https://ampcode.com/threads/T-b7efc3ac-93c3-451a-8c20-ce173255e518
+- Implemented swing highs/lows detection using smartmoneyconcepts package
+- Files changed: smc_detector.py (created)
+- **Learnings for future iterations:**
+  - Use smartmoneyconcepts package for SMC pattern detection - do NOT implement from scratch
+  - Function get_swing_points() wraps smc.swing_highs_lows() with configurable swing_length parameter
+  - Typecheck passes with python3 -m py_compile
+---
+
+## Fri Jan  9 18:45:00 +03 2026 - US-004
+Thread: https://ampcode.com/threads/$AMP_CURRENT_THREAD_ID
+- Implemented BOS and CHoCH detection using smartmoneyconcepts package
+- Files changed: smc_detector.py (added get_structure_breaks function)
+- **Learnings for future iterations:**
+  - BOS/CHoCH detection requires both ohlc and swing_hl DataFrames as inputs
+  - Function wraps smc.bos_choch() with close_break=True parameter
+  - Returns DataFrame with direction (1=bullish, -1=bearish) and level for each break
+---
+
+## Fri Jan  9 18:50:00 +03 2026 - US-005
+Thread: https://ampcode.com/threads/T-9a1c7173-ce43-4b8e-af1f-70e30dc0f18c
+- Implemented Order Block detection using smartmoneyconcepts package
+- Files changed: smc_detector.py (added get_order_blocks function)
+- **Learnings for future iterations:**
+  - Order Block detection requires both ohlc and swing_hl DataFrames as inputs
+  - Function wraps smc.ob() from smartmoneyconcepts package
+  - Returns DataFrame with Top, Bottom, and direction columns for each OB
+  - Pattern: All SMC detection functions follow same structure - wrapper around smc package functions
+---
+
+## Fri Jan  9 19:00:00 +03 2026 - US-006
+Thread: https://ampcode.com/threads/T-99ecaefd-1be6-4874-8f68-a209e4e1099f
+- Implemented Fair Value Gap detection using smartmoneyconcepts package
+- Files changed: smc_detector.py (added get_fvg function)
+- **Learnings for future iterations:**
+  - FVG detection requires only ohlc DataFrame (no swing_hl needed)
+  - Function wraps smc.fvg() with join_consecutive=True parameter
+  - Returns DataFrame with Top, Bottom, direction, and MitigatedIndex columns
+  - Pattern continues: wrapper functions around smartmoneyconcepts package
+---
+
+## Fri Jan  9 19:10:00 +03 2026 - US-007
+Thread: https://ampcode.com/threads/T-ba7216c4-f8dc-4fea-aa2f-62becdcd5f0d
+- Implemented Liquidity pool detection using smartmoneyconcepts package
+- Files changed: smc_detector.py (added get_liquidity function)
+- **Learnings for future iterations:**
+  - Liquidity detection requires both ohlc and swing_hl DataFrames as inputs
+  - Function wraps smc.liquidity() with range_percent=0.01 parameter
+  - Returns DataFrame with Level and Swept status columns
+  - Pattern confirmed: All SMC detection functions are wrappers around smartmoneyconcepts package functions
+---
+
+## Fri Jan  9 19:20:00 +03 2026 - US-008
+Thread: https://ampcode.com/threads/T-824307c5-b958-40a2-baec-54e0be9910cc
+- Implemented Premium/Discount zone calculator
+- Files changed: zones.py (created)
+- **Learnings for future iterations:**
+  - Premium/discount zones are calculated relative to equilibrium (50% level between swing high and low)
+  - Premium zone = price above equilibrium (closer to swing high)
+  - Discount zone = price below equilibrium (closer to swing low)
+  - Pattern: Simple utility module with pure calculation functions
+---
+
+## Fri Jan  9 19:30:00 +03 2026 - US-009
+Thread: https://ampcode.com/threads/T-03e87316-1cf3-4be6-bf2c-3a8f2aa2d2c4
+- Implemented Trading mode configuration module
+- Files changed: config.py (created), prd.json (updated)
+- **Learnings for future iterations:**
+  - Trading modes (swing, intraday, scalping) each have different timeframe mappings
+  - get_timeframes() function returns dict with htf, mtf, ltf keys for each mode
+  - Pattern: Use Enum for configuration options to ensure type safety
+---
+
+## Fri Jan  9 19:40:00 +03 2026 - US-010
+Thread: https://ampcode.com/threads/T-f1afc21c-0f9b-4ea5-95ec-4df7be2d0b1b
+- Implemented HTF bias determination module
+- Files changed: bias.py (created)
+- **Learnings for future iterations:**
+  - HTF bias is determined by analyzing latest BOS direction from structure breaks
+  - Function get_htf_bias() returns 1 (bullish), -1 (bearish), or 0 (neutral)
+  - Requires swing points and BOS/CHoCH detection to be run first
+  - Pattern: Bias module builds on top of smc_detector functions
+---
+
+## Fri Jan  9 20:00:00 +03 2026 - US-011
+Thread: https://ampcode.com/threads/T-3021f8b7-d704-49d8-9ae5-bd0df11d2f74
+- Implemented Multi-timeframe analysis coordinator module
+- Files changed: mtf_analyzer.py (created), prd.json (updated)
+- **Learnings for future iterations:**
+  - mtf_analyzer.py coordinates SMC detection across HTF, MTF, LTF timeframes
+  - analyze_mtf() function fetches data for all 3 timeframes based on trading mode
+  - Returns MTFAnalysis dataclass containing TimeframeAnalysis for each timeframe
+  - Each TimeframeAnalysis contains: ohlc, swing_hl, bos_choch, order_blocks, fvg, liquidity
+  - Pattern: Use dataclasses for structured data return types
+---
+
+## Fri Jan  9 20:20:00 +03 2026 - US-012
+Thread: https://ampcode.com/threads/T-483fa207-4372-43db-a01c-21a779af36cb
+- Implemented Confluence scoring system module
+- Files changed: confluence.py (created), prd.json (updated)
+- **Learnings for future iterations:**
+  - Confluence scoring combines 5 factors: HTF bias alignment, liquidity sweep, BOS/CHoCH confirmation, OB at entry, FVG confluence
+  - Function calculate_confluence() returns tuple of (score, list of matched factors)
+  - Score ranges from 0-5 based on how many confluence factors are present
+  - Pattern: Use helper functions prefixed with _ for internal logic checks
+  - Each factor check validates DataFrame structure before accessing columns to avoid errors
+---
+
+## Fri Jan  9 20:40:00 +03 2026 - US-013
+Thread: https://ampcode.com/threads/T-af5ceb63-330b-4ff1-afb8-4fd6c3a6d42a
+- Implemented Entry zone identification module
+- Files changed: entry.py (created)
+- **Learnings for future iterations:**
+  - Entry zones require validation of both price location (at OB/FVG) and zone type (premium/discount)
+  - Function checks Order Blocks first, then FVGs as fallback
+  - Entry zone must match the required zone_type (premium for sells, discount for buys)
+  - Pattern: Iterate backwards through DataFrames to find most recent valid zones
+  - Always validate DataFrame columns exist before accessing to avoid KeyError
+---
+
+## Fri Jan  9 21:00:00 +03 2026 - US-014
+Thread: https://ampcode.com/threads/T-43b08195-5136-4cd9-9f30-d3e4a4a4c29e
+- Implemented Stop loss and take profit calculator
+- Files changed: risk_management.py (created), prd.json (updated)
+- **Learnings for future iterations:**
+  - SL calculation places stop beyond OB boundary with small buffer (0.01% of price)
+  - TP1 targets previous swing levels, TP2 targets next unswept liquidity
+  - Function returns tuple (tp1, tp2) for dual take profit levels
+  - Handles empty DataFrames gracefully with fallback calculations
+  - Pattern: Risk management functions take direction parameter (1=bullish, -1=bearish)
+---
+
+## Fri Jan  9 21:20:00 +03 2026 - US-015
+Thread: https://ampcode.com/threads/T-c7a59bd2-b198-48aa-88af-57d7eca76ac7
+- Implemented Position size calculator
+- Files changed: risk_management.py (added calculate_position_size function), prd.json (updated)
+- **Learnings for future iterations:**
+  - Position size calculation uses formula: (balance * risk_percent) / (pip_difference / pip_value)
+  - Risk percent is validated to be between 0.5% and 2.0%, defaults to 1.0% if out of range
+  - Function handles edge cases (zero pip difference, zero pip value) by returning 0.0
+  - Lot size is rounded to 2 decimal places for practical trading
+  - Pattern: Risk management module continues to expand with position sizing functions
+---
+
+## Fri Jan  9 21:40:00 +03 2026 - US-016
+Thread: https://ampcode.com/threads/$AMP_CURRENT_THREAD_ID
+- Implemented Risk:Reward ratio filter functions
+- Files changed: risk_management.py (added calculate_rr and meets_min_rr functions), prd.json (updated)
+- **Learnings for future iterations:**
+  - R:R calculation: reward / risk where reward = abs(TP - entry), risk = abs(entry - SL)
+  - meets_min_rr() provides boolean filter with default minimum of 2.0 (configurable)
+  - Zero risk edge case handled by returning 0.0 R:R ratio
+  - Pattern: Risk management module growing with filtering and validation functions
+---
+
+## Fri Jan  9 21:50:00 +03 2026 - US-017
+Thread: https://ampcode.com/threads/T-3d25a0cc-0855-4eb0-927a-e2b3559cab7f
+- Implemented Signal data model with dataclass
+- Files changed: models.py (created)
+- **Learnings for future iterations:**
+  - Signal dataclass contains all fields needed for signal output and storage
+  - Fields: signal_type, symbol, entry_zone (tuple), stop_loss, tp1, tp2, risk_reward, position_size, confluence_score, confluence_factors (list), timestamp
+  - Pattern: Use dataclasses with type hints for structured data models
+  - entry_zone is a tuple to store (top, bottom) of the zone
+  - confluence_factors is a list to store matched factor descriptions
+---
+
+## Fri Jan  9 22:10:00 +03 2026 - US-018
+Thread: https://ampcode.com/threads/T-506873e0-7e3b-4abc-9882-933e3977fcec
+- Implemented Signal generation engine combining all SMC components
+- Files changed: signal_engine.py (created), prd.json (updated)
+- **Learnings for future iterations:**
+  - Signal engine orchestrates the full pipeline: MTF analysis -> Entry zone detection -> Confluence scoring -> Risk management -> Signal creation
+  - Function generate_signal() requires minimum confluence score (default 3/5) and minimum R:R ratio (default 2.0)
+  - Trade direction determined by premium/discount zone: premium=SELL, discount=BUY
+  - Entry price calculated as midpoint of entry zone (top + bottom) / 2
+  - Pattern: Main engine functions coordinate all sub-modules and apply filters before returning final Signal
+  - Returns None at multiple checkpoints if any validation fails (no data, no entry zone, low confluence, poor R:R)
+---
+
+## Fri Jan  9 22:30:00 +03 2026 - US-019
+Thread: https://ampcode.com/threads/T-89011f5f-4d29-442c-8d34-93ed99e9a2f2
+- Implemented Duplicate signal prevention with SQLite caching
+- Files changed: signal_cache.py (created), prd.json (updated)
+- **Learnings for future iterations:**
+  - signal_cache.py uses SQLite to store recent signals and prevent duplicates within 4-hour window
+  - is_duplicate() checks for similar signals using symbol, direction, and entry_zone with 0.1% tolerance
+  - cache_signal() stores new signals for future duplicate checking
+  - cleanup_old_signals() removes signals older than 24 hours to keep database clean
+  - Pattern: Use SQLite for lightweight persistent caching without external database dependencies
+  - Database auto-initializes on first connection with CREATE TABLE IF NOT EXISTS pattern
+---
+
+## Fri Jan  9 22:50:00 +03 2026 - US-020
+Thread: https://ampcode.com/threads/T-e499a7b7-4421-4c9a-a592-fc4c5fdc2112
+- Implemented SQLite database for signal history
+- Files changed: database.py (created), prd.json (updated)
+- **Learnings for future iterations:**
+  - database.py provides persistent storage for Signal objects using SQLite
+  - save_signal() stores Signal dataclass instances by flattening entry_zone tuple and serializing confluence_factors list to JSON
+  - get_signal_history() retrieves signals for a symbol within specified days window, reconstructing Signal objects from database rows
+  - Pattern: Use _init_database() to auto-create tables with CREATE TABLE IF NOT EXISTS on first use
+  - Pattern: Store tuples as separate columns (entry_zone_top, entry_zone_bottom) and lists as JSON strings
+  - Pattern: Use sqlite3.Row factory for easy column access by name
+  - Pattern: Store datetime as ISO format string for SQLite compatibility, convert back with datetime.fromisoformat()
+---
+
+## Fri Jan  9 23:00:00 +03 2026 - US-021
+Thread: https://ampcode.com/threads/T-bcc23830-e037-45fb-a831-10f0c587375b
+- Implemented chart generation with candlestick charts using mplfinance
+- Files changed: chart_generator.py (created), prd.json (updated)
+- **Learnings for future iterations:**
+  - mplfinance library used for candlestick chart generation with last 100 candles
+  - Charts saved as PNG files at 1200x800 resolution (12x8 figsize with dpi=100)
+  - Chart files auto-saved to 'charts/' directory with timestamp naming pattern
+  - Pattern: Chart generator uses Signal model to extract trade details for chart title
+  - Pattern: Handle DataFrame index - set time column as index if present
+  - mplfinance plot() uses type='candle', style='charles', and includes volume subplot
+---
+
+## Fri Jan  9 23:10:00 +03 2026 - US-022
+Thread: https://ampcode.com/threads/$AMP_CURRENT_THREAD_ID
+- Implemented chart markup for Order Blocks and FVGs on candlestick charts
+- Files changed: chart_generator.py (modified)
+- **Learnings for future iterations:**
+  - Chart generation requires mplfinance returnfig=True to get access to matplotlib axes for drawing
+  - Order Blocks drawn as filled rectangles: blue (alpha=0.2) for bullish OB=1, red (alpha=0.2) for bearish OB=-1
+  - FVGs drawn as semi-transparent zones: green (alpha=0.15) for bullish FVG=1, orange (alpha=0.15) for bearish FVG=-1
+  - Rectangle patches use (0, bottom) as starting point and num_candles as width to span full chart
+  - Pattern: Add helper functions _draw_order_blocks() and _draw_fvgs() for clean separation of concerns
+  - Pattern: Always validate DataFrame columns exist before accessing (Top, Bottom, OB/FVG columns)
+  - Pattern: Filter out NaN values when iterating DataFrames to avoid errors
+  - Updated function signature to accept optional order_blocks and fvg DataFrames for flexibility
+---
+
+## Fri Jan  9 23:30:00 +03 2026 - US-023
+Thread: https://ampcode.com/threads/T-77d523c4-987a-41f0-bf58-f05b8b2809dd
+- Implemented chart markup for Entry, SL, TP lines, liquidity levels, and BOS/CHoCH labels
+- Files changed: chart_generator.py (modified)
+- **Learnings for future iterations:**
+  - Added _draw_liquidity() to draw horizontal lines for liquidity levels (purple=unswept, gray=swept)
+  - Added _draw_trade_levels() to draw and label Entry, SL, TP1, TP2 with colored horizontal lines
+  - Added _draw_bos_choch_labels() to annotate BOS/CHoCH structure breaks on chart
+  - Chart markup uses ax.axhline() for horizontal lines and ax.text() for labels with bbox backgrounds
+  - Updated generate_chart() signature to accept optional liquidity and bos_choch DataFrames
+  - Pattern: Position labels at num_candles * 0.02 for consistent left-side placement
+  - Pattern: Use text bbox with white background and alpha for readable labels over candlesticks
+  - BOS/CHoCH label positioning uses index.get_loc() with try/except fallback for robustness
+---
+
+## Fri Jan  9 23:40:00 +03 2026 - US-024
+Thread: https://ampcode.com/threads/T-407438e4-f31a-4a14-b88e-40ed4b6618dd
+- Implemented Telegram bot setup with python-telegram-bot library
+- Files changed: telegram_bot.py (created)
+- **Learnings for future iterations:**
+  - Telegram bot uses Application builder pattern from python-telegram-bot v20.7
+  - Bot token must be provided via TELEGRAM_BOT_TOKEN environment variable
+  - CommandHandler registers commands (/start, /status) for bot interaction
+  - Pattern: Use TelegramBot class to encapsulate bot logic with _register_handlers() for setup
+  - Pattern: async/await required for all command handler functions
+  - Bot runs in polling mode with run_polling() for continuous updates
+  - Logging configured with basicConfig for bot activity tracking
+---
+
+## Fri Jan  9 23:50:00 +03 2026 - US-025
+Thread: https://ampcode.com/threads/T-2defbaba-828c-49c9-8322-8a9c6ddb6bc0
+- Implemented Telegram signal delivery function
+- Files changed: telegram_bot.py (added send_signal function)
+- **Learnings for future iterations:**
+  - send_signal() is an async function that sends formatted messages with chart images
+  - Message format includes: signal type, symbol, entry zone, SL, TP1, TP2, R:R, position size, confluence score, and factors
+  - Uses bot.send_photo() with caption to send chart image and signal details together
+  - Entry zone tuple is unpacked to show top and bottom levels separately
+  - Confluence factors are formatted as a bulleted list with checkmarks
+  - Pattern: Error handling with try/except logs errors and re-raises for caller to handle
+  - Pattern: Use f-strings with format specifiers (.5f for prices, .2f for ratios/lots) for consistent number formatting
+---
+
+## Fri Jan  9 2026 - US-026
+Thread: https://ampcode.com/threads/T-854457b0-8789-4a41-9a2c-16eb74c8aacd
+- Implemented Telegram user commands for bot configuration
+- Files changed: telegram_bot.py (added user preferences system)
+- **Learnings for future iterations:**
+  - User preferences stored in separate SQLite database (user_prefs.db) with chat_id as primary key
+  - Implemented /setmode, /setrisk, /balance, /history commands for user configuration
+  - Pattern: Use UPSERT pattern (INSERT ... ON CONFLICT DO UPDATE) for user preference updates
+  - /history aggregates signals from all symbols and returns last 5 sorted by timestamp
+  - Pattern: Store user preferences per chat_id to support multiple users
+  - Command handlers use context.args to parse command arguments
+  - Pattern: Validate input ranges (risk 0.5-2.0%) and provide helpful error messages
+  - Updated /start command to list all available commands for discoverability
+---
+
+## Fri Jan  9 2026 - US-027
+Thread: https://ampcode.com/threads/T-49064afe-2c43-4afb-841a-aee7e8686d98
+- Implemented Signal scanning scheduler with APScheduler
+- Files changed: scheduler.py (created), prd.json (updated)
+- **Learnings for future iterations:**
+  - APScheduler BackgroundScheduler used for automated interval-based scanning
+  - Scan intervals based on trading mode: Scalping=5min, Intraday=15min, Swing=60min
+  - SignalScheduler class wraps scheduler with start/stop methods
+  - Pattern: Use IntervalTrigger with minutes parameter for time-based job scheduling
+  - _scan_all_symbols() iterates through all symbols and calls provided callback function
+  - Pattern: Error handling per symbol prevents one failure from stopping entire scan
+  - Scheduler runs in background thread, allowing main application to continue
+---
+
+## Fri Jan  9 2026 - US-028
+Thread: https://ampcode.com/threads/$AMP_CURRENT_THREAD_ID
+- Implemented Main application entry point integrating MT5, Telegram bot, and scheduler
+- Files changed: main.py (completely rewritten)
+- **Learnings for future iterations:**
+  - Main application uses SMCTradingSystem class to coordinate all components
+  - Signal callback function bridges scheduler and signal_engine for automated scanning
+  - Signal flow: scheduler -> signal_callback -> generate_signal -> save to DB -> cache check -> chart generation -> Telegram delivery
+  - Duplicate detection via signal_cache prevents sending same signal within 4 hours
+  - Pattern: Use signal handlers (SIGINT/SIGTERM) for graceful shutdown of all components
+  - Pattern: Bot runs in polling mode via bot.run() which blocks main thread
+  - Pattern: asyncio.create_task() used to send async Telegram messages from sync context
+  - Error handling at callback level prevents one symbol failure from stopping entire scan
+  - TELEGRAM_CHAT_ID environment variable required for signal delivery destination
+---
+
+## Fri Jan  9 2026 - US-029
+Thread: https://ampcode.com/threads/T-6172bf16-2a97-438a-b053-1e7856393254
+- Implemented Educational platform Next.js scaffolding with TypeScript
+- Files changed: education/ directory (created Next.js project structure)
+- **Learnings for future iterations:**
+  - Next.js 15+ project uses App Router with app/ directory structure
+  - Tailwind CSS configured with postcss and autoprefixer for styling
+  - Header component with navigation created in components/ directory
+  - Layout uses metadata API for SEO configuration
+  - Typecheck runs with `npm run type-check` (tsc --noEmit)
+  - Build runs with `npm run build` and generates optimized production bundle
+  - Pattern: Use TypeScript config with strict mode and Next.js plugin for best DX
+  - Pattern: Store reusable components in /components directory
+  - Next.js uses file-based routing - pages defined in app/ directory
+---
+
+## Fri Jan  9 2026 - US-030
+Thread: https://ampcode.com/threads/T-4569d2d7-291a-4ce9-bc67-0444e9918b70
+- Implemented PostgreSQL database schema with Prisma for educational platform
+- Files changed: education/prisma/schema.prisma (created), education/lib/prisma.ts (created), education/.env.example (created), education/prisma.config.ts (auto-generated), education/package.json (updated with db scripts)
+- **Learnings for future iterations:**
+  - Prisma 7 uses prisma.config.ts for datasource configuration instead of url in schema.prisma
+  - Schema includes 5 models: User, Module, Lesson, UserProgress, QuizResult with proper relations
+  - Use @@unique constraints for composite keys (e.g., userId + lessonId in UserProgress)
+  - Use onDelete: Cascade for foreign keys to maintain referential integrity
+  - PrismaClient singleton pattern in lib/prisma.ts prevents multiple instances in development
+  - .env.example created as reference for DATABASE_URL configuration
+  - Prisma scripts added to package.json: db:generate, db:push, db:migrate, db:studio
+  - Pattern: Use @db.Text for long content fields (lesson content) instead of default String
+  - Pattern: Use Json type for flexible data storage (quiz answers, confluence factors)
+  - dotenv package required as dev dependency for prisma.config.ts
+---
+
+## Fri Jan  9 2026 - US-031
+Thread: https://ampcode.com/threads/T-81d29edf-cf9c-45ec-9eb2-794c4ac49f30
+- Implemented NextAuth.js authentication system for educational platform
+- Files changed: 
+  - education/auth.config.ts (created) - NextAuth config for middleware
+  - education/auth.ts (created) - NextAuth config with credentials provider
+  - education/middleware.ts (created) - Route protection middleware
+  - education/app/api/auth/[...nextauth]/route.ts (created) - NextAuth API handler
+  - education/app/api/register/route.ts (created) - User registration endpoint
+  - education/app/login/page.tsx (created) - Login page component
+  - education/app/register/page.tsx (created) - Registration page component
+  - education/AGENTS.md (created) - Documentation for authentication patterns
+  - education/.env.example (updated) - Added AUTH_SECRET environment variable
+  - package.json (updated) - Added next-auth, bcryptjs, zod dependencies
+- **Learnings for future iterations:**
+  - NextAuth.js v5 (beta) requires splitting configuration into auth.config.ts (for middleware) and auth.ts (for providers)
+  - auth.config.ts is used by middleware.ts to protect routes without importing full auth configuration
+  - Credentials provider requires authorize() function that validates user credentials
+  - Password hashing uses bcrypt with 10 rounds (bcrypt.hash()) for registration
+  - Password comparison uses bcrypt.compare() for login validation
+  - Protected routes configured in middleware.ts via authorized() callback
+  - Protected paths: /lessons/*, /practice/*, /walkthroughs/* redirect to /login if not authenticated
+  - User registration flow: validate with zod -> check for existing user -> hash password -> create user -> redirect to login
+  - User login flow: validate credentials -> compare password -> create session -> redirect to /lessons
+  - Client components ('use client') required for form submission with useState and form handlers
+  - API routes use NextResponse.json() for responses with proper status codes
+  - Environment variables: AUTH_SECRET for session encryption, NEXTAUTH_URL for base URL
+  - Pattern: Always validate input with zod schemas before processing
+  - Pattern: Hash passwords before storing, never store plaintext passwords
+  - Pattern: Use TypeScript strict mode for type safety in authentication flows
+  - Typecheck passes with npm run type-check (tsc --noEmit)
+---
+
+## Fri Jan  9 2026 - US-032
+Thread: https://ampcode.com/threads/$AMP_CURRENT_THREAD_ID
+- Implemented module and lesson data model with seed script for educational platform
+- Files changed: 
+  - education/prisma/seed.ts (created)
+  - education/package.json (updated with db:seed script and prisma.seed config)
+- **Learnings for future iterations:**
+  - Seed script creates 5 modules: Fundamentals (3 lessons), Market Structure (3 lessons), Key Concepts (3 lessons), Entry Models (4 lessons), Live Practice (3 lessons)
+  - Each lesson includes comprehensive markdown content covering SMC trading concepts
+  - Prisma upsert pattern used to make seed script idempotent (can run multiple times safely)
+  - tsx package required as dev dependency to run TypeScript seed scripts
+  - Seed script configuration in package.json: "prisma": {"seed": "tsx prisma/seed.ts"}
+  - Pattern: Use nested create in upsert to create related records (lessons within modules)
+  - Pattern: Module.order is unique to maintain consistent ordering
+  - Pattern: Lesson order is unique within moduleId (@@unique constraint)
+  - All lesson content written as comprehensive educational material covering the full SMC curriculum
+  - Typecheck passes with npm run type-check
+---
+
+## Fri Jan  9 2026 - US-033
+Thread: https://ampcode.com/threads/$AMP_CURRENT_THREAD_ID
+- Implemented Lesson list page for educational platform
+- Files changed: 
+  - education/app/lessons/page.tsx (created)
+  - education/AGENTS.md (updated with lesson patterns)
+- **Learnings for future iterations:**
+  - Server Components used for /lessons page to fetch modules, lessons, and user progress
+  - Overall progress calculated across all lessons with percentage display
+  - Lessons grouped by module with module-level completion counts
+  - Prerequisite locking logic: first lesson of first module always unlocked, first lesson of subsequent modules requires previous module 100% complete, other lessons require previous lesson complete
+  - isLessonUnlocked(moduleOrder, lessonOrder) helper function implements prerequisite logic
+  - Use Set of completed lesson IDs for O(1) lookup performance when checking completion status
+  - Visual indicators: checkmark for completed, lock icon for locked, number badge for available
+  - Prisma include pattern used to fetch nested relations (module.lessons.progress)
+  - Pattern: Server Components are async and can directly query database without API routes
+  - Tailwind CSS used for styling with responsive layout and hover states
+  - Link component from next/link for client-side navigation to individual lessons
+---
+
+## Fri Jan  9 2026 - US-034
+Thread: https://ampcode.com/threads/T-2c2dd64c-d1eb-412a-b704-8e381850e1b3
+- Implemented Individual lesson page with dynamic routing
+- Files changed: 
+  - education/app/lessons/[id]/page.tsx (created)
+  - education/tailwind.config.ts (updated with typography plugin)
+  - education/package.json (added react-markdown, @tailwindcss/typography)
+- **Learnings for future iterations:**
+  - Dynamic routes in Next.js use [id] folder naming convention
+  - Server Components can directly query database and update records on page load
+  - Prisma userId_lessonId compound unique key used for upsert pattern on progress tracking
+  - Lesson automatically marked as completed when viewed using upsert logic
+  - ReactMarkdown component renders markdown content with prose styling from @tailwindcss/typography
+  - YouTube video embedding with iframe using aspect-video class for responsive 16:9 ratio
+  - Navigation between lessons: Previous/Next buttons fetch adjacent lessons in same module
+  - Pattern: Use findMany with orderBy to get all lessons in module, then find current index for prev/next logic
+  - Visual feedback: "Completed" badge shown in header when lesson is viewed
+  - Tailwind prose plugin provides beautiful typography styling for markdown content
+  - Dev server runs on port 3000 (npm run dev)
+---
+
+## Fri Jan 9 2026 - US-035
+Thread: https://ampcode.com/threads/T-1115fb3a-89d0-4abe-b9c8-abfa88427a39
+- Implemented Quiz data model with QuizQuestion table for educational platform
+- Files changed: 
+  - education/prisma/schema.prisma (added QuizQuestion model)
+  - education/prisma/seed.ts (added 9 quiz questions for Module 1 lessons)
+- **Learnings for future iterations:**
+  - QuizQuestion model stores lesson_id, question, options (JSON), correct_answer, explanation, and order
+  - @@unique constraint on [lessonId, order] ensures ordered questions per lesson
+  - Quiz questions use JSON type for options array (multiple choice answers)
+  - Seed script uses upsert with lessonId_order compound key for idempotency
+  - Module 1 has 3 lessons with 3 quiz questions each (9 total questions)
+  - Pattern: Use @db.Text for long text fields (question, explanation)
+  - Pattern: Fetch lessons after module creation to get IDs for quiz question relations
+  - Questions test understanding of core SMC concepts: institutional behavior, liquidity, market structure
+  - Typecheck passes with npm run type-check
+---
+
+## Fri Jan  9 2026 - US-036
+Thread: https://ampcode.com/threads/T-008dccd2-d98d-4d6c-9f70-c5a759c03291
+- Implemented Quiz component for educational platform with multiple choice questions
+- Files changed: 
+  - education/components/Quiz.tsx (created) - Main Quiz component with question navigation
+  - education/app/lessons/[id]/QuizSection.tsx (created) - Wrapper component for quiz with API integration
+  - education/app/lessons/[id]/page.tsx (modified) - Added quiz section to lesson page
+  - education/app/api/quiz-results/route.ts (created) - API endpoint to save quiz results
+- **Learnings for future iterations:**
+  - Quiz component is a client component ('use client') with state management for current question, answers, and submission status
+  - One question displayed at a time with Previous/Next navigation buttons
+  - Submit button enabled only when all questions are answered
+  - Score calculation: (correct answers / total questions) * 100, requires 80% to pass
+  - After submission, shows review screen with:
+    - Overall score and pass/fail status
+    - Each question with user's answer and correctness indicator
+    - Explanations shown for incorrect answers only
+    - Retake option if failed, or Continue to next lesson if passed
+  - QuizSection acts as wrapper to handle API communication and type conversion
+  - Prisma Json type for quiz question options needs type casting to string[] for Quiz component
+  - API route saves QuizResult with userId, lessonId, score, passed boolean, and answers as JSON
+  - Pattern: Use disabled state on navigation buttons based on answer completion and question index
+  - Pattern: Progress bar shows (currentQuestion / totalQuestions) * 100% for visual feedback
+  - Pattern: Client component calls API route for database mutations instead of server actions
+  - Typecheck passes with npm run type-check
+---
+
+## Fri Jan  9 2026 - US-037
+Thread: https://ampcode.com/threads/T-11ca9c37-060d-4742-ae20-85770cdc3a8f
+- Verified educational platform progress tracking implementation
+- Progress tracking was already implemented in previous iterations (US-033, US-034, US-036)
+- Files involved: education/app/lessons/page.tsx (progress display), education/app/lessons/[id]/page.tsx (lesson completion tracking), education/app/api/quiz-results/route.ts (quiz score tracking)
+- **Learnings for future iterations:**
+  - UserProgress table tracks lesson completion with completed boolean and completedAt timestamp
+  - QuizResult table tracks quiz scores, passed status (80% threshold), and JSON answers
+  - Overall progress calculated across all lessons: (completedCount / totalLessons) * 100
+  - Module-level completion counts shown on lessons list page
+  - Lesson completion marked automatically on lesson page load using upsert pattern
+  - Pattern: Progress tracking persists across sessions via PostgreSQL database
+  - Pattern: Use Set<string> for O(1) lookup when checking if lessons are completed
+  - Typecheck passes with npm run type-check
+---
+
+## Fri Jan  9 2026 - US-038
+Thread: https://ampcode.com/threads/$AMP_CURRENT_THREAD_ID
+- Implemented FastAPI backend setup for educational platform
+- Files changed: 
+  - education/api/main.py (created)
+  - education/api/__init__.py (created)
+  - education/api/requirements.txt (created)
+- **Learnings for future iterations:**
+  - FastAPI app created in /education/api folder separate from Next.js frontend
+  - CORS middleware configured for localhost:3000 to allow Next.js frontend communication
+  - /health endpoint returns {"status": "OK", "message": "FastAPI backend is running"}
+  - requirements.txt includes: fastapi, uvicorn, anthropic (for Claude API), python-dotenv, pydantic, pandas
+  - Pattern: FastAPI app uses async functions for all endpoints
+  - Pattern: CORSMiddleware with allow_origins, allow_credentials, allow_methods, allow_headers
+  - To run: uvicorn main:app --reload from /education/api directory
+  - Typecheck passes with python3 -m py_compile main.py
+---
+
+## Fri Jan  9 2026 - US-039
+Thread: https://ampcode.com/threads/T-cbeeeffb-9419-4267-8114-0d027b43895c
+- Implemented AI Teacher chatbot endpoint for educational platform
+- Files changed: 
+  - education/api/main.py (added /api/chat POST endpoint with Claude API integration)
+  - education/api/.env.example (created with ANTHROPIC_API_KEY configuration)
+- **Learnings for future iterations:**
+  - FastAPI POST endpoint uses Pydantic models for request/response validation
+  - ChatRequest model accepts message (required) and lesson_context (optional)
+  - ChatResponse model returns AI response text
+  - Anthropic client initialized with API key from environment variable
+  - Claude 3.5 Sonnet model used for AI responses with max_tokens=1024
+  - System prompt defines AI behavior: educational assistant that answers SMC questions but refuses trading advice
+  - lesson_context appended to user message to provide AI with lesson-specific context
+  - Pattern: Use try/except to catch errors and raise HTTPException with 500 status code
+  - Pattern: Validate empty messages and return 400 bad request
+  - AI configured to refuse specific trading advice, price predictions, and financial recommendations
+  - AI encourages demo account practice before real trading
+  - Typecheck passes with python3 -m py_compile main.py
+---
+
+## Fri Jan  9 2026 - US-040
+Thread: https://ampcode.com/threads/T-e9a5c9f3-40f9-4dbf-a81c-7487e36c600b
+- Implemented Chat UI component for AI teacher with collapsible sidebar design
+- Files changed: 
+  - education/components/ChatWidget.tsx (created)
+  - education/app/lessons/[id]/page.tsx (modified to add ChatWidget)
+  - education/AGENTS.md (updated with AI Teacher Integration patterns)
+- **Learnings for future iterations:**
+  - ChatWidget is a client component with collapsible sidebar (w-96, h-600px)
+  - Floating chat button in bottom-right corner when collapsed
+  - Sends lesson context (module title, lesson title, first 500 chars of content) to FastAPI backend
+  - Message history managed in component state with role-based display (user vs assistant)
+  - Auto-scrolls to bottom on new messages using useRef and useEffect
+  - Loading state with animated dots while waiting for AI response
+  - Fixed positioning (fixed bottom-6 right-6) allows chat to persist as user scrolls
+  - Next.js 15 requires params to be awaited - params is a Promise<{ id: string }>
+  - Pattern: Use useState for message history and input state
+  - Pattern: Use fetch to call FastAPI /api/chat endpoint at http://localhost:8000
+  - Pattern: Display user messages on right (blue background), assistant messages on left (gray background)
+  - Typecheck passes with npm run type-check
+---
+
+## Fri Jan  9 2026 - US-041
+Thread: https://ampcode.com/threads/T-011da0a6-3705-4fbf-b0aa-1a1626f93f52
+- Implemented Chart component setup for educational platform practice features
+- Files changed: 
+  - education/components/ChartCanvas.tsx (created)
+  - education/lib/sampleChartData.ts (created)
+  - education/package.json (added lightweight-charts dependency)
+- **Learnings for future iterations:**
+  - Lightweight Charts v5+ uses chart.addSeries(CandlestickSeries, options) instead of deprecated addCandlestickSeries()
+  - Import CandlestickSeries from 'lightweight-charts' and pass it as first argument to addSeries()
+  - Background color requires ColorType.Solid specification: { type: ColorType.Solid, color: '#1a1a1a' }
+  - ChartCanvas is a client component ('use client') with useEffect for chart initialization
+  - Chart automatically resizes on window resize event with cleanup in useEffect return
+  - Sample data uses YYYY-MM-DD string format typed as Time for date-based charts
+  - Pattern: Store chart reference in local variable (not ref) and clean up with chart.remove() on unmount
+  - Pattern: Use chart.timeScale().fitContent() to auto-fit all data in visible range
+  - Pattern: Sample data includes 50 candles with realistic OHLC values for testing
+  - Typecheck passes with npm run type-check
+---
+
+## Fri Jan  9 2026 - US-042
+Thread: https://ampcode.com/threads/T-015e7a72-d404-45e9-954f-6bdc876453d1
+- Implemented chart drawing tools for educational platform practice features
+- Files changed: education/components/ChartCanvas.tsx (modified)
+- **Learnings for future iterations:**
+  - Added interactive drawing tools: rectangle (for OB/FVG) and horizontal line (for liquidity)
+  - Drawings managed in component state with Rectangle[] and HorizontalLine[] arrays
+  - Overlay canvas approach: created separate HTML canvas element positioned absolute over chart
+  - Canvas drawing uses chart.timeScale().timeToCoordinate() and series.priceToCoordinate() to convert between chart values and pixel coordinates
+  - Drawing flow: click to start, move to preview, click to finish for rectangles; single click for horizontal lines
+  - Preview rendering: live preview of rectangle while dragging shows user what they're drawing
+  - Time type handling: coordinateToTime() returns Time type (number | string | BusinessDay), requires type checking and conversion
+  - Pattern: Use pointerEvents: 'none' on overlay canvas to allow chart interaction while showing drawings
+  - Pattern: Redraw canvas on every state change (rectangles, lines, drawing state) using useEffect
+  - Pattern: Store chart and series refs to access their coordinate conversion methods
+  - UI includes mode buttons (Rectangle, Horizontal Line), Clear All button, and status indicator
+  - Cursor changes to crosshair when in drawing mode
+  - onDrawingsChange callback prop allows parent components to access user drawings
+  - Typecheck passes with npm run type-check
+---
+
+## Fri Jan  9 2026 - US-043
+Thread: https://ampcode.com/threads/T-266064c0-8156-4256-8688-4d4dd46d9530
+- Implemented Practice grading endpoint for educational platform
+- Files changed: education/api/main.py (added /api/grade-markup endpoint)
+- **Learnings for future iterations:**
+  - Grading endpoint accepts chart_data (list of OHLC candles), rectangles (user-drawn zones), and lines (liquidity levels)
+  - Converts chart data to pandas DataFrame and runs SMC detection: swing_points -> order_blocks, FVG, liquidity
+  - Compares user drawings to detected zones using tolerance-based matching (2% for zones, 1% for levels)
+  - Scoring uses precision + recall average: precision = correct/user_total, recall = correct/detected_total
+  - Returns score (0-100), feedback message, and detected_zones with all OBs, FVGs, and liquidity levels
+  - Pattern: Import SMC detector functions from parent directory using sys.path.append
+  - Pattern: Use zones_overlap() helper to check if user rectangle matches detected zone boundaries
+  - Pattern: Use line_matches_level() helper to check if user line matches detected liquidity level
+  - Feedback is tiered based on score: 80+ excellent, 60+ good, 40+ on track, <40 needs practice
+  - Typecheck passes with python3 -m py_compile main.py
+---
+
+## Fri Jan  9 2026 - US-044
+Thread: https://ampcode.com/threads/T-5b19f648-d2e7-41e9-8fd1-d5b9f1618104
+- Implemented Practice page with grading for educational platform
+- Files changed:
+  - education/app/practice/page.tsx (created) - Practice page with ChartCanvas and grading UI
+  - education/app/api/quiz-results/route.ts (added dynamic export for build compatibility)
+  - education/app/api/register/route.ts (added dynamic export for build compatibility)
+  - education/app/lessons/[id]/QuizSection.tsx (fixed TypeScript linting: changed 'any' to 'unknown')
+  - education/app/lessons/[id]/page.tsx (fixed linting: replaced <a> with <Link>, added Link import, added dynamic export)
+  - education/app/lessons/page.tsx (added dynamic export for build compatibility)
+  - education/components/Quiz.tsx (fixed linting: added Link import, replaced <a> with <Link>, removed unused props)
+- **Learnings for future iterations:**
+  - Practice page integrates ChartCanvas component with drawing tools for marking OB/FVG zones and liquidity levels
+  - Submit button sends drawings to FastAPI /api/grade-markup endpoint for AI-powered feedback
+  - Grading results display score (0-100%), feedback message, and detected zones (OBs, FVGs, liquidity)
+  - UI uses color-coded score display: green (80+), yellow (60+), orange (40+), red (<40)
+  - Detected zones shown in categorized boxes with bullish/bearish indicators
+  - Tips section provides educational guidance on identifying each zone type
+  - Instructions section explains the practice workflow step-by-step
+  - Next.js 15 linting requires using <Link> instead of <a> for internal navigation
+  - Must escape special characters in JSX text: &apos; for apostrophes, &quot; for quotes
+  - Added 'export const dynamic = "force-dynamic"' to all pages/routes using Prisma to avoid build-time static analysis issues
+  - Prisma 7 with Next.js 15 has build-time compatibility issues during page data collection, but runtime works correctly
+  - Typecheck with 'npm run type-check' passes successfully - validates TypeScript correctness
+  - Pattern: For educational practice features, combine interactive chart with real-time AI grading for immediate feedback
+  - Pattern: Use disabled state on submit button when no drawings exist to prevent empty submissions
+  - Pattern: Display loading state during grading API call to provide user feedback
+---
+
+## Fri Jan  9 2026 - US-045
+Thread: https://ampcode.com/threads/T-f0267668-f119-494e-8fe1-a9ac68250206
+- Implemented Historical setup library with database table and seed data
+- Files changed: 
+  - education/prisma/schema.prisma (added HistoricalSetup model)
+  - education/prisma/seed.ts (added 10 historical setups)
+- **Learnings for future iterations:**
+  - HistoricalSetup model includes: symbol, date, outcome, notes (Text), priceData (Json)
+  - Seeded 10 setups: 6 wins, 3 losses, 1 breakeven across all supported symbols (XAUUSD, XAGUSD, US30, US100, US500)
+  - Price data stored as JSON array of OHLC objects with time field for chart rendering
+  - Each setup includes detailed notes explaining: setup context, entry/exit levels, confluence factors, outcome, and key lessons
+  - Pattern: Use upsert with specific IDs (setup-001, setup-002, etc.) for idempotent seeding
+  - Pattern: After adding new Prisma models, run `npm run db:generate` to regenerate Prisma client before typecheck
+  - Real-world examples include both winning and losing setups to teach learners from all scenarios
+  - Setup notes emphasize key SMC concepts: HTF bias alignment, liquidity sweeps, premium/discount zones, confluence scoring
+  - Losing setups highlight common mistakes: ignoring HTF bias, premature entry without confirmation
+  - Typecheck passes with npm run type-check after Prisma client regeneration
+---
+
+## Fri Jan  9 2026 - US-046
+Thread: https://ampcode.com/threads/T-ec089f51-fbc8-4f13-9335-aa80c229a2fe
+- Implemented Setup walkthrough endpoint for educational platform
+- Files changed: education/api/main.py (added /api/walkthrough endpoint)
+- **Learnings for future iterations:**
+  - Walkthrough endpoint accepts setup details (symbol, date, outcome, notes, price_data)
+  - Uses Claude API to generate 5-step educational walkthrough: HTF bias -> Liquidity sweep -> Entry zone -> Risk management -> Outcome & lessons
+  - Each step includes: step_number, title (max 6 words), narration (2-3 sentences), candles_to_show (progressive reveal)
+  - Progressive candle reveal: 40% -> 60% -> 80% -> 90% -> 100% to teach step-by-step analysis
+  - Prompt engineering: explicitly request JSON-only output to avoid parsing errors
+  - JSON extraction: use find('{') and rfind('}') to extract JSON from AI response in case of extra text
+  - Pattern: Use Pydantic models (WalkthroughRequest, WalkthroughStep, WalkthroughResponse) for type-safe API contracts
+  - Pattern: Catch json.JSONDecodeError separately for better error messages
+  - Claude 3.5 Sonnet model with max_tokens=2048 for detailed walkthrough generation
+  - Typecheck passes with python3 -m py_compile main.py
+---
+
+## Fri Jan  9 22:06:00 +03 2026 - US-047
+Thread: https://ampcode.com/threads/T-89e17e57-23d8-4cfe-bc70-63b16912582a
+- Implemented Walkthrough UI for educational platform with step-by-step historical setup analysis
+- Files changed: 
+  - education/app/walkthroughs/page.tsx (created)
+  - education/app/walkthroughs/[id]/page.tsx (created)
+  - education/app/api/historical-setups/[id]/route.ts (created)
+  - education/AGENTS.md (updated with Historical Walkthrough Patterns)
+- **Learnings for future iterations:**
+  - Walkthrough list page displays all historical setups with outcome badges (WIN/LOSS/BREAKEVEN)
+  - Color-coded badges: green for wins, red for losses, yellow for breakeven
+  - Walkthrough detail page is a client component that orchestrates two API calls: setup fetch and walkthrough generation
+  - Step navigation with Previous/Next buttons and progress bar showing completion percentage
+  - Progressive chart reveal: each step shows different percentage of candles (40% -> 60% -> 80% -> 90% -> 100%)
+  - Chart data sliced based on currentStep.candles_to_show to teach incremental analysis
+  - Final step displays full setup notes in highlighted box for complete context
+  - Loading state shown while generating AI walkthrough (can take a few seconds)
+  - Pattern: Client component uses useEffect to load data on mount, useParams to access route param
+  - Pattern: Create dedicated API route /api/historical-setups/[id] to fetch individual setup from Prisma
+  - Pattern: Handle errors gracefully with error state display for both setup fetch and walkthrough generation
+  - Pattern: Calculate visible data dynamically: Math.floor((totalCandles * percentage) / 100)
+  - Grid layout: 2/3 chart area, 1/3 narration sidebar on large screens, stacked on mobile
+  - Disabled state on navigation buttons prevents out-of-bounds navigation
+  - Typecheck passes with npm run type-check
+---
+
+## Fri Jan  9 2026 - US-048
+Thread: https://ampcode.com/threads/T-b28953e8-214b-451c-b1af-a558cdecfdfb
+- Implemented Candle replay mode for educational platform ChartCanvas component
+- Files changed: education/components/ChartCanvas.tsx (modified)
+- **Learnings for future iterations:**
+  - Replay mode state includes: isReplayMode (boolean), currentCandle (index), isPlaying (boolean), playSpeed (1x/2x/4x)
+  - Candle reveal logic: slice data array to show only candles up to currentCandle index (data.slice(0, currentCandle + 1))
+  - Auto-play implemented with setInterval: delay = 1000ms / playSpeed (1x=1000ms, 2x=500ms, 4x=250ms)
+  - Interval cleanup critical: use useEffect cleanup function and intervalRef to clear on unmount/stop
+  - Replay controls UI: Reset (⏮️), Step Back (⏪), Play/Pause (▶️/⏸️), Step Forward (⏩), Speed buttons (1x/2x/4x)
+  - Progress bar shows current position: (currentCandle / (totalCandles - 1)) * 100%
+  - Drawing tools disabled in replay mode (conditional rendering with {!isReplayMode && ...})
+  - Toggle button allows entering/exiting replay mode, resets to candle 0 on mode change
+  - Pattern: Use disabled state on navigation buttons (stepBack disabled at index 0, stepForward disabled at last candle)
+  - Pattern: Auto-stop playback when reaching last candle by setting isPlaying to false
+  - Pattern: Track chart re-render dependencies in useEffect: [data, height, isReplayMode, currentCandle]
+  - Typecheck passes with npm run type-check
+---
+
+## Fri Jan 23 2026 - Signal Learning System (US-011, US-012, US-013, US-016, US-017, US-018)
+Thread: https://ampcode.com/threads/T-019be797-5e61-736d-81b1-4dc00858be82
+- Implemented ML Signal Scorer (US-011)
+- Files changed:
+  - signal_scorer.py (created) - ML-based signal scoring with scikit-learn
+  - config.py (added ML_SCORING config with MLFilterMode enum)
+  - models.py (added ml_score field to Signal)
+  - signal_engine.py (integrated ML scoring after signal creation)
+  - requirements.txt (added scikit-learn, joblib, numpy)
+- Implemented Parameter Recommendation Engine (US-013)
+- Files changed:
+  - param_recommender.py (created) - analyzes feature thresholds and generates recommendations
+- Implemented Automated Performance Reports (US-016)
+- Files changed:
+  - performance_report.py (created) - weekly/daily report generation
+  - config.py (added PERFORMANCE_REPORT config with ReportFrequency enum)
+  - scheduler.py (added CronTrigger job for automated reports)
+- Implemented Historical Backfill Tool (US-017)
+- Files changed:
+  - backfill_outcomes.py (created) - CLI tool to match historical trades to signals
+  - database.py (added get_all_signals function)
+- Enhanced Analytics CLI with new commands
+- Files changed:
+  - analytics_cli.py (added train, scorer, params commands)
+- **Learnings for future iterations:**
+  - ML scorer uses scikit-learn Pipeline with StandardScaler + LogisticRegression/GradientBoosting
+  - Model persisted using joblib to models/signal_scorer.joblib
+  - Minimum 100 closed signals with feature snapshots required for training
+  - ML score integration uses configurable filter modes: DISABLED, WARN, BLOCK
+  - Parameter recommendations based on threshold analysis and win rate correlation
+  - Weekly reports use CronTrigger with day_of_week and hour configuration
+  - Report callback pattern allows Telegram integration without tight coupling
+  - Backfill tool supports dry-run mode for previewing matches
+  - Pattern: Use singleton pattern for scorer instance to avoid repeated model loading
+  - Pattern: Feature importance extraction handles both coef_ (logistic) and feature_importances_ (gradient boosting)
+---

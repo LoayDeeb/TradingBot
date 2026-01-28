@@ -1,0 +1,718 @@
+{
+  "project": "SMC Trading System",
+  "branchName": "ralph/smc-trading-system",
+  "description": "SMC Trading System - Automated signals bot for Smart Money Concepts trading and educational platform. CRITICAL: Use 'smartmoneyconcepts' package (pip install smartmoneyconcepts) for ALL SMC pattern detection - do NOT implement detection algorithms from scratch.",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Project scaffolding and MT5 connection",
+      "description": "As a developer, I need the project structure and MT5 integration foundation.",
+      "acceptanceCriteria": [
+        "Create Python project with requirements.txt including MetaTrader5, smartmoneyconcepts, pandas, mplfinance, python-telegram-bot, APScheduler",
+        "Create main.py with MT5 initialization and connection test",
+        "MT5 connection handles failures with 3 retry attempts",
+        "Successfully fetches OHLCV data for XAUUSD on H1 timeframe",
+        "DataFrame columns are lowercase (open, high, low, close, volume)",
+        "Typecheck passes"
+      ],
+      "priority": 1,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-002",
+      "title": "Multi-symbol and multi-timeframe data fetcher",
+      "description": "As a developer, I need to fetch data for all supported symbols and timeframes.",
+      "acceptanceCriteria": [
+        "Create data_fetcher.py module",
+        "Support symbols: XAUUSD, XAGUSD, US30, US100, US500",
+        "Support timeframes: M5, M15, H1, H4, D1",
+        "Function fetch_ohlc(symbol, timeframe, bars=500) returns pandas DataFrame",
+        "Typecheck passes"
+      ],
+      "priority": 2,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-003",
+      "title": "Swing highs/lows detection using smartmoneyconcepts",
+      "description": "As a developer, I need swing point detection for market structure analysis.",
+      "acceptanceCriteria": [
+        "Create smc_detector.py module",
+        "MUST use 'from smartmoneyconcepts import smc' - do NOT implement detection from scratch",
+        "Use smc.swing_highs_lows(ohlc, swing_length) from the package",
+        "Function get_swing_points(ohlc, swing_length=10) returns swing_hl DataFrame",
+        "Configurable swing_length parameter",
+        "Typecheck passes"
+      ],
+      "priority": 3,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-004",
+      "title": "BOS and CHoCH detection",
+      "description": "As a developer, I need Break of Structure and Change of Character detection.",
+      "acceptanceCriteria": [
+        "Add to smc_detector.py module",
+        "MUST use smartmoneyconcepts package - do NOT implement from scratch",
+        "Use smc.bos_choch(ohlc, swing_hl, close_break=True)",
+        "Function get_structure_breaks(ohlc, swing_hl) returns BOS/CHoCH DataFrame",
+        "Returns direction (1=bullish, -1=bearish) and level for each break",
+        "Typecheck passes"
+      ],
+      "priority": 4,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-005",
+      "title": "Order Block detection",
+      "description": "As a developer, I need Order Block identification for entry zones.",
+      "acceptanceCriteria": [
+        "Add to smc_detector.py module",
+        "MUST use smartmoneyconcepts package - do NOT implement from scratch",
+        "Use smc.ob(ohlc, swing_hl)",
+        "Function get_order_blocks(ohlc, swing_hl) returns OB DataFrame with Top, Bottom, direction",
+        "Typecheck passes"
+      ],
+      "priority": 5,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-006",
+      "title": "Fair Value Gap detection",
+      "description": "As a developer, I need FVG detection for confluence scoring.",
+      "acceptanceCriteria": [
+        "Add to smc_detector.py module",
+        "MUST use smartmoneyconcepts package - do NOT implement from scratch",
+        "Use smc.fvg(ohlc, join_consecutive=True)",
+        "Function get_fvg(ohlc) returns FVG DataFrame with Top, Bottom, direction, MitigatedIndex",
+        "Typecheck passes"
+      ],
+      "priority": 6,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-007",
+      "title": "Liquidity pool detection",
+      "description": "As a developer, I need liquidity level detection for SL/TP targets.",
+      "acceptanceCriteria": [
+        "Add to smc_detector.py module",
+        "MUST use smartmoneyconcepts package - do NOT implement from scratch",
+        "Use smc.liquidity(ohlc, swing_hl, range_percent=0.01)",
+        "Function get_liquidity(ohlc, swing_hl) returns liquidity DataFrame with Level, Swept status",
+        "Typecheck passes"
+      ],
+      "priority": 7,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-008",
+      "title": "Premium/Discount zone calculator",
+      "description": "As a developer, I need to calculate premium/discount zones for trade filtering.",
+      "acceptanceCriteria": [
+        "Create zones.py module",
+        "Function calculate_equilibrium(swing_high, swing_low) returns 50% level",
+        "Function get_zone(current_price, equilibrium, swing_high, swing_low) returns 'premium', 'discount', or 'equilibrium'",
+        "Premium zone is above 50%, discount zone is below 50%",
+        "Typecheck passes"
+      ],
+      "priority": 8,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-009",
+      "title": "Trading mode configuration",
+      "description": "As a trader, I want to choose between swing, intraday, or scalping modes.",
+      "acceptanceCriteria": [
+        "Create config.py with TradingMode enum and timeframe mappings",
+        "Swing mode: HTF=D1, MTF=H4, LTF=H1",
+        "Intraday mode: HTF=H4, MTF=H1, LTF=M15",
+        "Scalping mode: HTF=H1, MTF=M15, LTF=M5",
+        "Function get_timeframes(mode) returns dict with htf, mtf, ltf keys",
+        "Typecheck passes"
+      ],
+      "priority": 9,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-010",
+      "title": "HTF bias determination",
+      "description": "As a developer, I need to determine overall market bias from HTF structure.",
+      "acceptanceCriteria": [
+        "Create bias.py module",
+        "Function get_htf_bias(ohlc) returns 1 (bullish), -1 (bearish), or 0 (neutral)",
+        "Bias based on latest BOS direction on HTF",
+        "Typecheck passes"
+      ],
+      "priority": 10,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-011",
+      "title": "Multi-timeframe analysis coordinator",
+      "description": "As a developer, I need to run SMC detection across HTF, MTF, LTF and combine results.",
+      "acceptanceCriteria": [
+        "Create mtf_analyzer.py module",
+        "Function analyze_mtf(symbol, trading_mode) fetches data for all 3 timeframes",
+        "Runs swing_hl, bos_choch, ob, fvg, liquidity on each timeframe",
+        "Returns consolidated MTFAnalysis dataclass with all detection results",
+        "Typecheck passes"
+      ],
+      "priority": 11,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-012",
+      "title": "Confluence scoring system",
+      "description": "As a developer, I need to score setups based on confluence factors.",
+      "acceptanceCriteria": [
+        "Create confluence.py module",
+        "Score factors: HTF bias alignment (+1), Liquidity sweep (+1), BOS/CHoCH confirmation (+1), OB at entry (+1), FVG confluence (+1)",
+        "Function calculate_confluence(mtf_analysis, trade_direction) returns score 0-5 and list of matched factors",
+        "Typecheck passes"
+      ],
+      "priority": 12,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-013",
+      "title": "Entry zone identification",
+      "description": "As a developer, I need to identify valid entry zones when price enters POI.",
+      "acceptanceCriteria": [
+        "Create entry.py module",
+        "Function find_entry_zone(current_price, order_blocks, fvgs, zone_type) returns entry zone if price is at valid OB",
+        "Entry zone must be in correct premium/discount zone for trade direction",
+        "Returns None if no valid entry zone found",
+        "Typecheck passes"
+      ],
+      "priority": 13,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-014",
+      "title": "Stop loss and take profit calculator",
+      "description": "As a developer, I need to calculate SL/TP levels for signals.",
+      "acceptanceCriteria": [
+        "Create risk_management.py module",
+        "Function calculate_sl(entry, order_block, direction) places SL beyond OB boundary",
+        "Function calculate_tp(entry, swing_levels, liquidity_levels, direction) returns TP1 (previous swing) and TP2 (next liquidity)",
+        "Typecheck passes"
+      ],
+      "priority": 14,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-015",
+      "title": "Position size calculator",
+      "description": "As a trader, I want position sizing calculated based on my account balance.",
+      "acceptanceCriteria": [
+        "Add to risk_management.py module",
+        "Function calculate_position_size(balance, risk_percent, entry, stop_loss, pip_value) returns lot size",
+        "Formula: (balance * risk_percent) / (entry - stop_loss) / pip_value",
+        "Default risk: 1%, configurable 0.5% - 2%",
+        "Typecheck passes"
+      ],
+      "priority": 15,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-016",
+      "title": "Risk:Reward ratio filter",
+      "description": "As a developer, I need to filter out signals with poor risk:reward.",
+      "acceptanceCriteria": [
+        "Add to risk_management.py module",
+        "Function calculate_rr(entry, stop_loss, take_profit) returns R:R ratio as float",
+        "Function meets_min_rr(rr_ratio, min_rr=2.0) returns boolean",
+        "Signals with R:R below minimum are rejected",
+        "Typecheck passes"
+      ],
+      "priority": 16,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-017",
+      "title": "Signal data model",
+      "description": "As a developer, I need a structured signal object for output.",
+      "acceptanceCriteria": [
+        "Create models.py with Signal dataclass",
+        "Fields: signal_type, symbol, entry_zone, stop_loss, tp1, tp2, risk_reward, position_size, confluence_score, confluence_factors, timestamp",
+        "Typecheck passes"
+      ],
+      "priority": 17,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-018",
+      "title": "Signal generation engine",
+      "description": "As a developer, I need the main signal generation logic combining all components.",
+      "acceptanceCriteria": [
+        "Create signal_engine.py module",
+        "Function generate_signal(symbol, trading_mode, account_balance, risk_percent, min_confluence, min_rr) returns Signal or None",
+        "Requires minimum confluence of 3/5",
+        "Filters signals below min R:R ratio",
+        "Typecheck passes"
+      ],
+      "priority": 18,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-019",
+      "title": "Duplicate signal prevention",
+      "description": "As a developer, I need to prevent duplicate signals for the same setup.",
+      "acceptanceCriteria": [
+        "Create signal_cache.py module",
+        "Store recent signals with timestamp in SQLite database",
+        "Function is_duplicate(symbol, direction, entry_zone) returns True if similar signal in last 4 hours",
+        "Typecheck passes"
+      ],
+      "priority": 19,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-020",
+      "title": "SQLite database for signal history",
+      "description": "As a developer, I need persistent storage for signal tracking.",
+      "acceptanceCriteria": [
+        "Create database.py module",
+        "Create signals table with all signal fields",
+        "Function save_signal(signal) inserts signal record",
+        "Function get_signal_history(symbol, days) returns recent signals",
+        "Typecheck passes"
+      ],
+      "priority": 20,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-021",
+      "title": "Chart generation with candlesticks",
+      "description": "As a trader, I want chart screenshots with the setup visualized.",
+      "acceptanceCriteria": [
+        "Create chart_generator.py module using mplfinance",
+        "Function generate_chart(ohlc, signal) creates candlestick chart with last 100 candles",
+        "Save as PNG at 1200x800 resolution minimum",
+        "Returns path to generated image",
+        "Typecheck passes"
+      ],
+      "priority": 21,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-022",
+      "title": "Chart markup - Order Blocks and FVGs",
+      "description": "As a trader, I want OB and FVG zones marked on the chart.",
+      "acceptanceCriteria": [
+        "Add to chart_generator.py",
+        "Draw Order Blocks as filled rectangles (blue=bullish, red=bearish)",
+        "Draw FVGs as semi-transparent zones (green=bullish, orange=bearish)",
+        "Typecheck passes"
+      ],
+      "priority": 22,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-023",
+      "title": "Chart markup - Entry, SL, TP lines",
+      "description": "As a trader, I want entry, SL, and TP levels marked on the chart.",
+      "acceptanceCriteria": [
+        "Add to chart_generator.py",
+        "Draw horizontal lines for liquidity levels",
+        "Mark Entry zone, Stop Loss, TP1, TP2 with labeled lines",
+        "Add BOS/CHoCH labels at structure break points",
+        "Typecheck passes"
+      ],
+      "priority": 23,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-024",
+      "title": "Telegram bot setup",
+      "description": "As a developer, I need the Telegram bot foundation.",
+      "acceptanceCriteria": [
+        "Create telegram_bot.py using python-telegram-bot library",
+        "Bot initializes with token from environment variable",
+        "Implement /start command that welcomes user",
+        "Implement /status command that shows bot status",
+        "Typecheck passes"
+      ],
+      "priority": 24,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-025",
+      "title": "Telegram signal delivery",
+      "description": "As a trader, I want signals delivered to Telegram with chart.",
+      "acceptanceCriteria": [
+        "Add to telegram_bot.py",
+        "Function send_signal(chat_id, signal, chart_path) sends formatted message with image",
+        "Message includes: type, symbol, entry zone, SL, TP1, TP2, R:R, position size, confluence",
+        "Typecheck passes"
+      ],
+      "priority": 25,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-026",
+      "title": "Telegram user commands",
+      "description": "As a trader, I want to configure the bot via Telegram commands.",
+      "acceptanceCriteria": [
+        "Add commands: /setmode (swing/intraday/scalping), /setrisk (0.5-2.0), /balance",
+        "Store user preferences per chat_id",
+        "/history shows last 5 signals for user",
+        "Typecheck passes"
+      ],
+      "priority": 26,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-027",
+      "title": "Signal scanning scheduler",
+      "description": "As a developer, I need automated scanning on a schedule.",
+      "acceptanceCriteria": [
+        "Create scheduler.py using APScheduler",
+        "Scan all symbols every 5 minutes for scalping mode",
+        "Scan every 15 minutes for intraday mode",
+        "Scan every hour for swing mode",
+        "Trigger signal_engine for each symbol on schedule",
+        "Typecheck passes"
+      ],
+      "priority": 27,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-028",
+      "title": "Main application entry point",
+      "description": "As a developer, I need the main app that ties everything together.",
+      "acceptanceCriteria": [
+        "Update main.py to initialize MT5, Telegram bot, and scheduler",
+        "Start scheduler and bot polling in main loop",
+        "Handle graceful shutdown on SIGINT/SIGTERM",
+        "Typecheck passes"
+      ],
+      "priority": 28,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-029",
+      "title": "Educational platform - Next.js scaffolding",
+      "description": "As a developer, I need the educational platform foundation.",
+      "acceptanceCriteria": [
+        "Create Next.js 14+ project with TypeScript in /education folder",
+        "Set up Tailwind CSS for styling",
+        "Create basic layout with header and navigation",
+        "Typecheck passes"
+      ],
+      "priority": 29,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-030",
+      "title": "Educational platform - PostgreSQL database schema",
+      "description": "As a developer, I need database tables for users and progress.",
+      "acceptanceCriteria": [
+        "Create database schema with Prisma",
+        "Tables: users, lessons, modules, user_progress, quiz_results",
+        "Run migration successfully",
+        "Typecheck passes"
+      ],
+      "priority": 30,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-031",
+      "title": "Educational platform - NextAuth.js authentication",
+      "description": "As a learner, I need to create an account and log in.",
+      "acceptanceCriteria": [
+        "Set up NextAuth.js with credentials provider",
+        "Create login and registration pages",
+        "Protected routes require authentication",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 31,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-032",
+      "title": "Educational platform - Module and lesson data model",
+      "description": "As a developer, I need lesson content structure.",
+      "acceptanceCriteria": [
+        "Create 5 modules as per curriculum: Fundamentals, Market Structure, Key Concepts, Entry Models, Live Practice",
+        "Seed database with module and lesson metadata",
+        "Each lesson has: title, content (markdown), videoUrl, order",
+        "Typecheck passes"
+      ],
+      "priority": 32,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-033",
+      "title": "Educational platform - Lesson list page",
+      "description": "As a learner, I want to see all available lessons organized by module.",
+      "acceptanceCriteria": [
+        "Create /lessons page showing all modules and their lessons",
+        "Display completion status for each lesson",
+        "Lock lessons if prerequisites not completed",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 33,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-034",
+      "title": "Educational platform - Individual lesson page",
+      "description": "As a learner, I want to view lesson content with video.",
+      "acceptanceCriteria": [
+        "Create /lessons/[id] dynamic page",
+        "Render markdown content",
+        "Embed YouTube video if videoUrl exists",
+        "Mark lesson as viewed on page load",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 34,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-035",
+      "title": "Educational platform - Quiz data model",
+      "description": "As a developer, I need quiz question storage.",
+      "acceptanceCriteria": [
+        "Create quiz_questions table with: lesson_id, question, options (JSON), correct_answer, explanation",
+        "Seed sample quiz questions for first module",
+        "Typecheck passes"
+      ],
+      "priority": 35,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-036",
+      "title": "Educational platform - Quiz component",
+      "description": "As a learner, I want to take quizzes after lessons.",
+      "acceptanceCriteria": [
+        "Create Quiz component with multiple choice questions",
+        "Show one question at a time with Next/Previous navigation",
+        "Calculate score on submit",
+        "Require 80% to pass",
+        "Show explanations for wrong answers",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 36,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-037",
+      "title": "Educational platform - Progress tracking",
+      "description": "As a learner, I want my progress saved across sessions.",
+      "acceptanceCriteria": [
+        "Track lesson completion in user_progress table",
+        "Track quiz scores in quiz_results table",
+        "Show progress percentage on lessons list page",
+        "Typecheck passes"
+      ],
+      "priority": 37,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-038",
+      "title": "Educational platform - FastAPI backend setup",
+      "description": "As a developer, I need Python backend for AI features.",
+      "acceptanceCriteria": [
+        "Create FastAPI app in /education/api folder",
+        "Set up CORS for Next.js frontend",
+        "Create /health endpoint returning OK",
+        "Typecheck passes"
+      ],
+      "priority": 38,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-039",
+      "title": "Educational platform - AI Teacher chatbot endpoint",
+      "description": "As a learner, I want to ask the AI questions about SMC.",
+      "acceptanceCriteria": [
+        "Create /api/chat endpoint accepting message and lesson_context",
+        "Integrate Claude API (Anthropic) for responses",
+        "AI answers SMC questions with examples",
+        "AI refuses to give trading advice",
+        "Typecheck passes"
+      ],
+      "priority": 39,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-040",
+      "title": "Educational platform - Chat UI component",
+      "description": "As a learner, I want a chat interface to talk to the AI teacher.",
+      "acceptanceCriteria": [
+        "Create ChatWidget component with message input and history",
+        "Display on lesson pages as collapsible sidebar",
+        "Send current lesson context with messages",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 40,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-041",
+      "title": "Educational platform - Chart component setup",
+      "description": "As a developer, I need interactive charts for practice.",
+      "acceptanceCriteria": [
+        "Install and configure Lightweight Charts (TradingView) or similar",
+        "Create ChartCanvas component that renders OHLC data",
+        "Load sample historical data",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 41,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-042",
+      "title": "Educational platform - Chart drawing tools",
+      "description": "As a learner, I want to draw zones on practice charts.",
+      "acceptanceCriteria": [
+        "Add rectangle drawing tool for marking OB/FVG",
+        "Add horizontal line tool for marking liquidity",
+        "Store user drawings in component state",
+        "Clear/reset button for drawings",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 42,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-043",
+      "title": "Educational platform - Practice grading endpoint",
+      "description": "As a developer, I need AI grading for chart markup practice.",
+      "acceptanceCriteria": [
+        "Create /api/grade-markup endpoint",
+        "Accept user drawings and chart data",
+        "Run SMC detection on chart data to get correct zones",
+        "Compare user drawings to detected zones",
+        "Return feedback on accuracy",
+        "Typecheck passes"
+      ],
+      "priority": 43,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-044",
+      "title": "Educational platform - Practice page with grading",
+      "description": "As a learner, I want to practice marking zones and get feedback.",
+      "acceptanceCriteria": [
+        "Create /practice page with ChartCanvas",
+        "Submit button sends drawings to grading endpoint",
+        "Display AI feedback on submitted markup",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 44,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-045",
+      "title": "Educational platform - Historical setup library",
+      "description": "As a developer, I need curated historical setups.",
+      "acceptanceCriteria": [
+        "Create historical_setups table with: symbol, date, outcome, notes",
+        "Seed with 10 sample setups (both winning and losing)",
+        "Include price data for each setup",
+        "Typecheck passes"
+      ],
+      "priority": 45,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-046",
+      "title": "Educational platform - Setup walkthrough endpoint",
+      "description": "As a developer, I need AI-narrated walkthrough generation.",
+      "acceptanceCriteria": [
+        "Create /api/walkthrough endpoint accepting setup_id",
+        "Generate step-by-step narration: HTF bias -> liquidity sweep -> entry -> outcome",
+        "Use Claude API for natural language narration",
+        "Typecheck passes"
+      ],
+      "priority": 46,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-047",
+      "title": "Educational platform - Walkthrough UI",
+      "description": "As a learner, I want step-by-step historical setup walkthroughs.",
+      "acceptanceCriteria": [
+        "Create /walkthroughs page listing available setups",
+        "Create /walkthroughs/[id] page with chart and narration",
+        "Show setup progression step-by-step with Next/Previous buttons",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 47,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-048",
+      "title": "Educational platform - Candle replay mode",
+      "description": "As a learner, I want to replay charts candle-by-candle.",
+      "acceptanceCriteria": [
+        "Add replay controls to ChartCanvas: Play, Pause, Step Forward, Step Back",
+        "Load historical data and reveal candles one at a time",
+        "Speed control for auto-play",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 48,
+      "passes": true,
+      "notes": ""
+    }
+  ]
+}

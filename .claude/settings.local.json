@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find:*)",
+      "WebFetch(domain:tradingstrategyguides.com)",
+      "WebFetch(domain:www.mindmathmoney.com)",
+      "WebFetch(domain:www.xs.com)",
+      "WebFetch(domain:dailypriceaction.com)"
+    ]
+  }
+}

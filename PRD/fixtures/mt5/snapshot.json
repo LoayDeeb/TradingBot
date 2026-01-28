@@ -1,0 +1,15 @@
+{
+  "symbol": "XAUUSD",
+  "timeframes": {
+    "htf": "H4",
+    "mtf": "H1",
+    "ltf": "M15"
+  },
+  "bars": 500,
+  "files": {
+    "htf": "XAUUSD_H4.csv",
+    "mtf": "XAUUSD_H1.csv",
+    "ltf": "XAUUSD_M15.csv"
+  },
+  "generated_at": "2026-01-16T21:54:17.330336+00:00"
+}

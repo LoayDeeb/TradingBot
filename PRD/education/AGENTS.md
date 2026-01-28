@@ -1,0 +1,144 @@
+# Educational Platform - Agent Instructions
+
+## Project Overview
+Next.js 15+ educational platform for SMC Trading System with TypeScript, Tailwind CSS, Prisma, and NextAuth.js.
+
+## Commands
+```bash
+npm run dev          # Start development server
+npm run build        # Build production bundle
+npm run type-check   # Run TypeScript type checking
+npm run db:generate  # Generate Prisma client
+npm run db:push      # Push schema changes to database
+npm run db:migrate   # Run database migrations
+npm run db:studio    # Open Prisma Studio
+```
+
+## Authentication Patterns
+
+### NextAuth.js Setup
+- Uses NextAuth.js v5 (beta) with App Router
+- Configuration split into `auth.config.ts` (for middleware) and `auth.ts` (for providers)
+- Credentials provider with bcrypt password hashing
+- Protected routes configured in middleware.ts
+
+### User Registration Flow
+1. User submits form on `/register` page
+2. POST request to `/api/register` endpoint
+3. Password hashed with bcrypt (10 rounds)
+4. User created in Prisma database
+5. Redirect to `/login` page
+
+### User Login Flow
+1. User submits form on `/login` page
+2. NextAuth credentials provider validates via `authorize()` function
+3. Password compared with bcrypt.compare()
+4. Session created and user redirected to `/lessons`
+
+### Protected Routes
+- Middleware protects: `/lessons/*`, `/practice/*`, `/walkthroughs/*`
+- Unauthenticated users redirected to `/login`
+- Configure protected paths in `auth.config.ts` callbacks
+
+## Database Patterns
+
+### Prisma Configuration
+- Prisma 7 uses `prisma.config.ts` for datasource configuration
+- DATABASE_URL loaded from environment variables
+- PrismaClient singleton pattern in `lib/prisma.ts`
+
+### User Model
+- id: cuid() primary key
+- email: unique, required
+- password: hashed with bcrypt, required
+- name: optional
+- Relations: UserProgress[], QuizResult[]
+
+## Environment Variables Required
+- DATABASE_URL: PostgreSQL connection string
+- AUTH_SECRET: Secret key for NextAuth.js session encryption
+- NEXTAUTH_URL: Application base URL (http://localhost:3000 for dev)
+- NEXT_PUBLIC_API_URL: FastAPI base URL for client-side API calls
+
+## File Structure
+```
+education/
+├── app/
+│   ├── api/
+│   │   ├── auth/[...nextauth]/route.ts  # NextAuth API route
+│   │   └── register/route.ts            # User registration endpoint
+│   ├── login/page.tsx                   # Login page
+│   ├── register/page.tsx                # Registration page
+│   └── layout.tsx                       # Root layout
+├── auth.config.ts                       # NextAuth config for middleware
+├── auth.ts                              # NextAuth config with providers
+├── middleware.ts                        # Route protection middleware
+├── lib/prisma.ts                        # Prisma client singleton
+└── prisma/schema.prisma                 # Database schema
+```
+
+## Lessons and Progress Patterns
+
+### Lesson List Page
+- Server Component that fetches modules, lessons, and user progress
+- Display overall progress percentage across all lessons
+- Group lessons by module with module completion counts
+- Lock lessons that haven't met prerequisites (previous lesson/module completed)
+
+### Prerequisite Logic
+- First lesson of first module is always unlocked
+- First lesson of subsequent modules requires all lessons of previous module completed
+- Subsequent lessons in a module require previous lesson completed
+- Use `isLessonUnlocked(moduleOrder, lessonOrder)` helper function
+
+### Progress Tracking
+- Query UserProgress for current user's completed lessons
+- Use Set of completed lesson IDs for O(1) lookup performance
+- Display checkmark icons for completed, lock icons for locked, numbers for available lessons
+
+## AI Teacher Integration
+
+### ChatWidget Component
+- Client component with collapsible sidebar design
+- Communicates with FastAPI backend at `${NEXT_PUBLIC_API_URL}/api/chat`
+- Sends lesson context (module title, lesson title, content preview) with each message
+- Manages message history with role-based display (user vs assistant)
+- Floating chat button in bottom-right corner when collapsed
+- Full-size sidebar (w-96, h-600px) when open with scrollable message area
+- Auto-scrolls to bottom on new messages
+- Loading state with animated dots while waiting for AI response
+
+### Integration with Lesson Pages
+- ChatWidget added to lesson pages with lessonContext prop
+- lessonContext includes module title, lesson title, and first 500 chars of content
+- Fixed positioning allows chat to persist as user scrolls through lesson content
+- Next.js 15 requires params to be awaited (params is a Promise)
+
+## Historical Walkthrough Patterns
+
+### Walkthrough Pages
+- `/walkthroughs` page lists all historical setups from HistoricalSetup model
+- `/walkthroughs/[id]` page shows step-by-step walkthrough with progressive chart reveal
+- Walkthrough detail page is a client component that loads setup data and calls FastAPI /api/walkthrough endpoint
+- Steps are generated by AI with progressive candle reveal (40% -> 60% -> 80% -> 90% -> 100%)
+- Use Next/Previous buttons for step navigation with progress bar
+- Chart shows only the percentage of candles specified in current step's `candles_to_show` field
+- Display setup outcome badge (WIN/LOSS/BREAKEVEN) with color coding
+- Show full setup notes at final step for complete context
+
+### API Integration
+- Create `/api/historical-setups/[id]/route.ts` to fetch individual setup from database
+- Client component calls FastAPI backend at `${NEXT_PUBLIC_API_URL}/api/walkthrough` for AI-generated steps
+- Handle loading states while generating walkthrough (can take a few seconds)
+- Error handling for both setup fetch and walkthrough generation
+
+## Patterns to Follow
+- Use client components ('use client') for interactive forms
+- Use server actions or API routes for mutations
+- Always validate user input with zod
+- Hash passwords with bcrypt before storing
+- Use TypeScript strict mode for type safety
+- Follow Next.js App Router conventions
+- Use Server Components by default for data fetching (async components)
+- Include related data with Prisma's include for nested queries
+- In Next.js 15, dynamic route params are Promise objects and must be awaited

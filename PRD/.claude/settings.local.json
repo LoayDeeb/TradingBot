@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(wc:*)",
+      "Bash(ls:*)",
+      "Bash(python -m py_compile:*)",
+      "Bash(npx tsc:*)",
+      "Bash(tree:*)",
+      "Bash(dir:*)",
+      "Bash(findstr:*)",
+      "Skill(frontend-design:frontend-design)",
+      "Bash(cat:*)",
+      "Bash(head:*)",
+      "Bash(python:*)",
+      "Bash(set:*)",
+      "Bash(chcp 65001)",
+      "Bash(cmd.exe /c \"chcp 65001 && python c:\\\\Users\\\\LEGION\\\\Downloads\\\\PRD\\\\backtest_idm_comparison.py\")",
+      "Bash(cmd.exe /c \"set PYTHONIOENCODING=utf-8 && set PYTHONUTF8=1 && python c:\\\\Users\\\\LEGION\\\\Downloads\\\\PRD\\\\backtest_idm_comparison.py 2>&1\")",
+      "Bash(cmd.exe /c \"python c:\\\\Users\\\\LEGION\\\\Downloads\\\\PRD\\\\run_backtest.py\")",
+      "Bash(cmd.exe:*)"
+    ]
+  }
+}
